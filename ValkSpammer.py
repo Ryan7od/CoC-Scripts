@@ -235,7 +235,7 @@ def wait_for_battle_to_finish() -> None:
     try:
         with mss.mss() as sct:
             while True:
-                if colors_match(get_pixel_rgb((3360, 1710), sct), (210, 219, 231)):
+                if colors_match(get_pixel_rgb((3360, 1710), sct), (198, 203, 198)):
                     # 1 Star
                     click_after_random_delay(random.randint(100, 360), random.randint(1660, 1740))
                     click_after_random_delay(random.randint(2000, 2500), random.randint(1240, 1440), 200, 300)
@@ -316,12 +316,15 @@ def main():
     listener = keyboard.Listener(on_press=on_press)
     listener.start()
 
-    # Event troop offset in 4K screen pixels.
-    offset = 290
+    # Event troop offset in 4K screen pixels ~290
+    offset = 0
+
+    # No of troops to deploy
+    troops = 37
 
     while running:
         print("cycle initiated")
-        wait_until_pixel_color((255, 255, 255), (120, 90))
+        wait_until_pixel_color((255, 255, 255), (90, 90))
         time.sleep(2)
         print("start cycle")
         # if (trophies_above(target)):
@@ -342,10 +345,10 @@ def main():
         # Select troop  
         click_after_random_delay(random.randint(620 + offset, 760 + offset), random.randint(1880, 2080))
         # Place troop
-        place_in_interval((random.randint(220, 260), random.randint(880, 920)), (random.randint(1420, 1460), random.randint(40, 80)), 11, 50, 150)
-        place_in_interval((random.randint(2320, 2340), random.randint(60, 80)), (random.randint(3580, 3600), random.randint(1020, 1040)), 11, 50, 150)
-        place_in_interval((random.randint(3580, 3600), random.randint(1040, 1060)), (random.randint(2740, 2760), random.randint(1700, 1720)), 11, 50, 150)
-        place_in_interval((random.randint(960, 1000), random.randint(1620, 1660)), (random.randint(200, 240), random.randint(1080, 1120)), 11, 10, 150)
+        place_in_interval((random.randint(220, 260), random.randint(880, 920)), (random.randint(1420, 1460), random.randint(40, 80)), (troops + 3) // 4, 50, 150)
+        place_in_interval((random.randint(2320, 2340), random.randint(60, 80)), (random.randint(3580, 3600), random.randint(1020, 1040)), (troops + 2) // 4, 50, 150)
+        place_in_interval((random.randint(3580, 3600), random.randint(1040, 1060)), (random.randint(2740, 2760), random.randint(1700, 1720)), (troops + 1) // 4, 50, 150)
+        place_in_interval((random.randint(960, 1000), random.randint(1620, 1660)), (random.randint(200, 240), random.randint(1080, 1120)), troops // 4, 10, 150)
         # # Siege Machine
         # click_after_random_delay(random.randint(640 + offset, 840 + offset), random.randint(1840, 2080), 500, 1000)
         # click_after_random_delay(random.randint(3580, 3600), random.randint(1020, 1060), 300, 500)
