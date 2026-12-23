@@ -51,7 +51,15 @@ last_ocr_failed = False
 
 POLL_INTERVAL_SECONDS = 0.1
 COLOR_TOLERANCE = 3
-# Screen positions and OCR bounds below are pixels for a 3840x2160 screen.
+# Coordinates below use 3840x2160 (4K) as their base: 4K = 1.0, 2560x1440 = 2/3,
+# 1920x1080 = 0.5. Set this to match the current screen resolution.
+SCREEN_SCALE = 0.5
+
+
+def _scale_point(x: int, y: int) -> Tuple[int, int]:
+    return round(x * SCREEN_SCALE), round(y * SCREEN_SCALE)
+
+
 _mouse = None
 
 if MouseController is not None and Button is not None:
@@ -76,6 +84,7 @@ def click_after_random_delay(x: int, y: int, lowtime: int = 1000, hightime: int 
     """Wait 1000-2000 ms randomly, then click at screen coordinate (x, y)."""
     delay_ms = random.randint(lowtime, hightime)
     time.sleep(delay_ms / 1000.0)
+    x, y = _scale_point(x, y)
     if _mouse is not None and Button is not None:
         _mouse.position = (x, y)
         _mouse.click(Button.left, 1)
@@ -94,6 +103,8 @@ def _ocr_number_from_region(bbox: Tuple[int, int, int, int], required_digits: Op
         return None
 
     left, top, right, bottom = bbox
+    left, top = _scale_point(left, top)
+    right, bottom = _scale_point(right, bottom)
     width, height = right - left, bottom - top
     
     with mss.mss() as sct:
@@ -169,11 +180,12 @@ def get_pixel_rgb(
     log_errors: bool = True,
 ) -> Optional[Tuple[int, int, int]]:
     try:
+        x, y = _scale_point(*point)
         if sct is None:
             with mss.mss() as local_sct:
-                shot = local_sct.grab({"left": point[0], "top": point[1], "width": 1, "height": 1})
+                shot = local_sct.grab({"left": x, "top": y, "width": 1, "height": 1})
         else:
-            shot = sct.grab({"left": point[0], "top": point[1], "width": 1, "height": 1})
+            shot = sct.grab({"left": x, "top": y, "width": 1, "height": 1})
             # mss returns BGRA
         b, g, r, _ = np.array(shot)[0, 0]
         return (int(r), int(g), int(b))
@@ -228,14 +240,16 @@ def place_in_interval(point1: Tuple[int, int], point2: Tuple[int, int], number_o
     xcoords = np.linspace(point1[0], point2[0], number_of_units)
     ycoords = np.linspace(point1[1], point2[1], number_of_units)
     for x, y in zip(xcoords, ycoords):
-        click_after_random_delay(int(x), int(y), lowtime, hightime)
+        x = int(x)
+        y = int(y)
+        click_after_random_delay(random.randint(x-10, x+10), random.randint(y-10, y+10), lowtime, hightime)
 
 
 def wait_for_battle_to_finish() -> None:
     try:
         with mss.mss() as sct:
             while True:
-                if colors_match(get_pixel_rgb((3360, 1710), sct), (198, 203, 198)):
+                if colors_match(get_pixel_rgb((3360, 1710), sct), (206, 217, 230)):
                     # 1 Star
                     click_after_random_delay(random.randint(100, 360), random.randint(1660, 1740))
                     click_after_random_delay(random.randint(2000, 2500), random.randint(1240, 1440), 200, 300)
@@ -255,8 +269,8 @@ def check_specials() -> None:
     try:
         with mss.mss() as sct:
             while time.time() < startTime + 5:
-                if colors_match(get_pixel_rgb((1900, 140), sct), (239, 231, 214)):
-                    # Chest
+                if colors_match(get_pixel_rgb((1900, 140), sct), (239, 231, 214)) or colors_match(get_pixel_rgb((1900, 1430), sct), (177, 128, 46)):
+                    # Chest or Toolbox
                     click_after_random_delay(random.randint(1700, 2100), random.randint(1000, 1400))
                     click_after_random_delay(random.randint(1700, 2100), random.randint(1000, 1400), 100, 300)
                     click_after_random_delay(random.randint(1700, 2100), random.randint(1000, 1400), 100, 300)
@@ -320,11 +334,11 @@ def main():
     offset = 0
 
     # No of troops to deploy
-    troops = 37
+    troops = 23
 
     while running:
         print("cycle initiated")
-        wait_until_pixel_color((255, 255, 255), (90, 90))
+        wait_until_pixel_color((255, 255, 255), (50, 80))
         time.sleep(2)
         print("start cycle")
         # if (trophies_above(target)):
@@ -332,7 +346,7 @@ def main():
         # Click attack
         click_after_random_delay(random.randint(100, 300), random.randint(1840, 2040), 100, 200)
         # Click find match
-        click_after_random_delay(random.randint(240, 880), random.randint(1440, 1600), 500, 1000)
+        click_after_random_delay(random.randint(240, 750), random.randint(1450, 1600), 500, 1000)
         # Click attack on army screen
         # wait_until_pixel_color((189, 235, 137), (3240, 1900))
         click_after_random_delay(random.randint(2960, 3520), random.randint(1800, 1900), 300, 600)
@@ -385,7 +399,7 @@ def main():
         wait_for_battle_to_finish()
 
         # Return to base
-        click_after_random_delay(random.randint(1800, 2100), random.randint(1800, 1940))
+        click_after_random_delay(random.randint(1800, 2100), random.randint(1800, 1940), 2000, 3000)
 
         check_specials()
         print("returned to base")
